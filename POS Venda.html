@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS Venda - Makanda</title>
+<script src="auth-guard.js"></script>
+
+<style>
+body{margin:0;font-family:Arial;background:#f4fbff;display:flex;}
+.sidebar{
+  width:220px;background:white;height:100vh;border-right:1px solid #ddd;
+  padding:20px;position:fixed;left:0;top:0;
+}
+.conteudo{margin-left:240px;padding:40px;}
+input,select{
+  padding:10px;margin:8px 0;width:300px;border-radius:8px;border:1px solid #ccc;display:block;
+}
+button{
+  padding:10px 15px;border:none;border-radius:8px;background:#0d6efd;color:white;
+  font-weight:bold;cursor:pointer;margin-right:5px;
+}
+table{border-collapse:collapse;margin-top:20px;width:800px;}
+th,td{border:1px solid #000;padding:8px;text-align:left;}
+.total{margin-top:15px;font-weight:bold;font-size:18px;}
+footer{
+  position:fixed;bottom:0;left:220px;right:0;background:white;border-top:1px solid #ddd;
+  padding:10px 30px;display:flex;justify-content:space-between;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MENU -->
+   <script>
+document.write(`
+<div style="
+  width:220px;
+  background:white;
+  height:100vh;
+  border-right:1px solid #ddd;
+  padding:20px;
+  position:fixed;
+  left:0;
+  top:0;
+  font-family:Arial;
+">
+
+  <h3>MAKANDA</h3>
+
+  <a href='POS Venda.html' style='display:block;padding:10px;text-decoration:none;color:black;margin-bottom:10px;border-radius:8px;'>POS Venda</a>
+  <a href='Inventário.html' style='display:block;padding:10px;text-decoration:none;color:black;margin-bottom:10px;border-radius:8px;'>Inventário</a>
+  <a href='Historico.html' style='display:block;padding:10px;text-decoration:none;color:black;margin-bottom:10px;border-radius:8px;'>Histórico</a>
+  <a href='#' style='display:block;padding:10px;text-decoration:none;color:black;margin-bottom:10px;border-radius:8px;'>Relatórios</a>
+  <a href='#' style='display:block;padding:10px;text-decoration:none;color:black;margin-bottom:10px;border-radius:8px;'>Definições</a>
+  <a href="#" onclick="logout()">Sair</a>
+</div>
+`);
+</script>
+
+<div class="conteudo">
+<h2>POS Venda</h2>
+<label>Cliente</label>
+<input  type="text" id="cliente">
+<label>Produto</label>
+<select id="produtoSelect"></select>
+<label>Quantidade</label>
+<input type="number" id="quantidade" value="1" min="1">
+<label>Pagamento</label>
+<select id="pagamento">
+  <option value="">Selecione</option>
+  <option>Físico</option>
+  <option>TPA</option>
+  <option>Transferência</option>
+</select>
+
+<button onclick="adicionarCarrinho()">Adicionar</button>
+<button onclick="finalizarVenda()">Finalizar Venda</button>
+
+<h3>Carrinho</h3>
+<table>
+<thead>
+<tr>
+<th>Produto</th>
+<th>Quantidade</th>
+<th>Preço</th>
+<th>Total</th>
+<th>Ação</th>
+</tr>
+</thead>
+<tbody id="corpoCarrinho"></tbody>
+</table>
+
+<div class="total" id="resumo"></div>
+</div>
+
+</footer>
+
+<script>
+let produtos = [];
+let carrinho = [];
+const IVA = 0.14;
+
+/* ── Carregar produtos da API ── */
+function carregarProdutos() {
+  fetch("api/produtos.php")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      produtos = data;
+      const s = document.getElementById("produtoSelect");
+      s.innerHTML = "";
+      produtos.forEach(function (p) {
+        s.innerHTML += `<option value="${p.id}">${p.nome} - ${p.preco} Kz (Stock: ${p.stock})</option>`;
+      });
+    });
+}
+
+/* ── Carrinho ── */
+function adicionarCarrinho() {
+  const id  = document.getElementById("produtoSelect").value;
+  const qtd = parseInt(document.getElementById("quantidade").value);
+  const p   = produtos.find(function (x) { return x.id == id; });
+
+  if (!p) return;
+  if (qtd > p.stock) { alert("Stock insuficiente"); return; }
+
+  const existente = carrinho.find(function (i) { return i.id === p.id; });
+  if (existente) existente.qtd += qtd;
+  else carrinho.push({ id: p.id, nome: p.nome, codigo: p.codigo, preco: parseFloat(p.preco), qtd: qtd });
+
+  renderCarrinho();
+}
+
+function remover(i) {
+  carrinho.splice(i, 1);
+  renderCarrinho();
+}
+
+function renderCarrinho() {
+  const corpo   = document.getElementById("corpoCarrinho");
+  const resumo  = document.getElementById("resumo");
+  corpo.innerHTML = "";
+  let subtotal  = 0;
+
+  carrinho.forEach(function (item, i) {
+    const t = item.preco * item.qtd;
+    subtotal += t;
+    corpo.innerHTML += `
+      <tr>
+        <td>${item.nome}</td>
+        <td>${item.qtd}</td>
+        <td>${item.preco} Kz</td>
+        <td>${t.toFixed(2)} Kz</td>
+        <td><button onclick="remover(${i})">X</button></td>
+      </tr>`;
+  });
+
+  const iva   = subtotal * IVA;
+  const total = subtotal + iva;
+  resumo.innerHTML = `Subtotal: ${subtotal.toFixed(2)} Kz | IVA (${IVA*100}%): ${iva.toFixed(2)} Kz | <b>Total: ${total.toFixed(2)} Kz</b>`;
+}
+
+/* ── Imprimir fatura ── */
+function imprimirFatura(numeroFatura, cliente, itens, subtotal, iva, total, pagamento) {
+  const data = new Date().toLocaleString("pt-AO");
+  const w    = window.open("");
+  let linhas = "";
+
+  itens.forEach(function (i) {
+    linhas += `<tr>
+      <td>${i.nome}</td><td>${i.qtd}</td>
+      <td>${i.preco} Kz</td><td>${(i.preco * i.qtd).toFixed(2)} Kz</td>
+    </tr>`;
+  });
+
+  w.document.write(`
+  <html><head><style>
+  body{font-family:Arial;padding:40px;}
+  .topo{display:flex;justify-content:space-between;}
+  img{width:120px;}
+  table{width:100%;border-collapse:collapse;margin-top:20px;}
+  th,td{border:1px solid #000;padding:8px;text-align:left;}
+  </style></head><body>
+  <div class="topo">
+    <div>
+      <h2>FATURA Nº ${numeroFatura}</h2>
+      <p><b>Data:</b> ${data}</p>
+      <p><b>Cliente:</b> ${cliente}</p>
+    </div>
+    <img src="logo.png">
+  </div>
+  <table>
+  <tr><th>Produto</th><th>Quantidade</th><th>Preço</th><th>Total</th></tr>
+  ${linhas}
+  <tr><td colspan="3"><b>Subtotal</b></td><td>${subtotal} Kz</td></tr>
+  <tr><td colspan="3"><b>IVA (${IVA*100}%)</b></td><td>${iva} Kz</td></tr>
+  <tr><td colspan="3"><b>Total Final</b></td><td><b>${total} Kz</b></td></tr>
+  <tr><td colspan="3"><b>Pagamento</b></td><td>${pagamento}</td></tr>
+  </table>
+  <script>window.print()<\/script>
+  </body></html>`);
+}
+
+/* ── Finalizar venda ── */
+function finalizarVenda() {
+  if (carrinho.length === 0) { alert("Carrinho vazio"); return; }
+
+  const cliente   = document.getElementById("cliente").value.trim();
+  const pagamento = document.getElementById("pagamento").value;
+
+  if (!cliente)   { alert("Digite o nome do cliente"); return; }
+  if (!pagamento) { alert("Selecione o pagamento"); return; }
+
+  let subtotal = 0;
+  carrinho.forEach(function (i) { subtotal += i.preco * i.qtd; });
+  const iva   = parseFloat((subtotal * IVA).toFixed(2));
+  const total = parseFloat((subtotal + iva).toFixed(2));
+  subtotal    = parseFloat(subtotal.toFixed(2));
+
+  fetch("api/vendas.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cliente: cliente, pagamento: pagamento, subtotal: subtotal, iva: iva, total: total, itens: carrinho })
+  })
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    if (data.ok) {
+      imprimirFatura(data.numero_fatura, cliente, carrinho, subtotal, iva, total, pagamento);
+      carrinho = [];
+      renderCarrinho();
+      carregarProdutos();
+    } else {
+      alert("Erro ao finalizar venda: " + (data.erro || ""));
+    }
+  })
+  .catch(function () { alert("Erro de ligação ao servidor."); });
+}
+
+function logout() { authGuard.logout(); }
+
+carregarProdutos();
+</script>
+<! footer good>
+<script>
+document.write(`
+<footer style="position:fixed;
+  bottom:0;
+  left:220px;
+  right:0;
+  background:white;
+  border-top:1px solid #ddd;
+  padding:10px 30px;
+  font-size:14px;
+  display:flex;
+  justify-content:space-between;
+  font-family:Arial;
+">
+  <div>© 2026 MAKANDA — Sistema POS & Faturação</div>
+  <div>Suporte: makanda@gmail.com | +244 953 112  569 </div>
+</footer>
+`);
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Cadastro</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:#f4fbff;
+}
+
+.box{
+  width:320px;
+  background:white;
+  padding:25px;
+  border-radius:10px;
+  box-shadow:0 5px 20px rgba(0,0,0,0.1);
+}
+
+input{
+  width:100%;
+  padding:10px;
+  margin:8px 0;
+  border:1px solid #ccc;
+  border-radius:6px;
+}
+
+button{
+  width:100%;
+  padding:10px;
+  background:#0d6efd;
+  color:white;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+}
+
+.msg{
+  font-size:14px;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Criar Conta</h2>
+
+<input id="email" placeholder="Email">
+<input id="senha" type="password" placeholder="Senha">
+<input id="confirmar" type="password" placeholder="Confirmar senha">
+
+<button onclick="cadastrar()">Criar conta</button>
+
+<p class="msg" id="msg"></p>
+
+</div>
+
+<script>
+function cadastrar(){
+
+  let email = document.getElementById("email").value.trim();
+  let senha = document.getElementById("senha").value.trim();
+  let confirmar = document.getElementById("confirmar").value.trim();
+
+  let msg = document.getElementById("msg");
+
+  // validações básicas
+  if(email === "" || senha === "" || confirmar === ""){
+    msg.style.color = "red";
+    msg.innerHTML = "Preencha todos os campos";
+    return;
+  }
+
+  if(senha !== confirmar){
+    msg.style.color = "red";
+    msg.innerHTML = "As senhas não coincidem";
+    return;
+  }
+
+  let users = JSON.parse(localStorage.getItem("users")) || [];
+
+  // evitar contas repetidas
+  for(let i=0;i<users.length;i++){
+    if(users[i].email === email){
+      msg.style.color = "red";
+      msg.innerHTML = "Este email já existe";
+      return;
+    }
+  }
+
+  users.push({
+    email: email,
+    senha: senha
+  });
+
+  localStorage.setItem("users", JSON.stringify(users));
+
+  msg.style.color = "green";
+  msg.innerHTML = "Conta criada com sucesso!";
+
+  setTimeout(()=>{
+    window.location.href = href="Login.html";
+  },1000);
+}
+</script>
+
+</body>
+</html>

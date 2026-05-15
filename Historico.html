@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Histórico</title>
+<script src="auth-guard.js"></script>
+
+  <style>
+    body{
+      margin:0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:#f4fbff;
+      display:flex;
+    }
+
+    
+    .conteudo{
+      margin-left:240px;
+      padding:40px;
+}
+    
+    .pesquisa{
+      width:400px;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #ccc;
+      margin-bottom:20px;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      background:white;
+      box-shadow:0px 5px 15px rgba(0,0,0,0.05);
+    }
+
+    th, td{
+      padding:15px;
+      border-bottom:1px solid #eee;
+      text-align:left;
+    }
+
+    th{
+      background:#f8fbff;
+    }
+
+    .vazio{
+      text-align:center;
+      padding:30px;
+      color:gray;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- MENU -->   
+    <script>
+document.write(`
+<div style="
+  width:220px;
+  background:white;
+  height:100vh;
+  border-right:1px solid #ddd;
+  padding:20px;
+  position:fixed;
+  left:0;
+  top:0;
+  font-family:Arial;
+">
+
+  <h3>MAKANDA</h3>
+
+  <a href='POS Venda.html' style='display:block;padding:10px;text-decoration:none;color:black;margin-bottom:10px;border-radius:8px;'>POS Venda</a>
+  <a href='Inventário.html' style='display:block;padding:10px;text-decoration:none;color:black;margin-bottom:10px;border-radius:8px;'>Inventário</a>
+  <a href='Historico.html' style='display:block;padding:10px;text-decoration:none;color:black;margin-bottom:10px;border-radius:8px;'>Histórico</a>
+  <a href='#' style='display:block;padding:10px;text-decoration:none;color:black;margin-bottom:10px;border-radius:8px;'>Relatórios</a>
+  <a href='#' style='display:block;padding:10px;text-decoration:none;color:black;margin-bottom:10px;border-radius:8px;'>Definições</a>
+  <a href="#" onclick="logout()">Sair</a>
+</div>
+`);
+</script>
+  <!-- CONTEÚDO -->
+  <div class="conteudo">
+
+    <h2>Histórico de Vendas</h2>
+
+    <input class="pesquisa" type="text" placeholder="Pesquisar..."
+           onkeyup="pesquisar(this.value)">
+
+    <table id="tabela">
+      <tr>
+        <th>Data</th>
+        <th>Produto</th>
+        <th>Código</th>
+        <th>Quantidade</th>
+        <th>Total</th>
+      </tr>
+    </table>
+
+  </div>
+
+<script>
+let vendas = [];
+
+function carregarVendas() {
+  fetch("api/vendas.php")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      vendas = data;
+      mostrarVendas(vendas);
+    });
+}
+
+function mostrarVendas(lista) {
+  const tabela = document.getElementById("tabela");
+  tabela.innerHTML = `
+    <tr>
+      <th>Fatura Nº</th><th>Data</th><th>Cliente</th>
+      <th>Produto</th><th>Código</th><th>Qtd</th>
+      <th>Pagamento</th><th>Total</th>
+    </tr>`;
+
+  if (!lista || lista.length === 0) {
+    tabela.innerHTML += `<tr><td colspan="8" class="vazio">Sem vendas registadas</td></tr>`;
+    return;
+  }
+
+  lista.forEach(function (v) {
+    tabela.innerHTML += `
+      <tr>
+        <td>${v.numero_fatura}</td>
+        <td>${v.data}</td>
+        <td>${v.cliente}</td>
+        <td>${v.nome_produto}</td>
+        <td>${v.codigo_produto}</td>
+        <td>${v.quantidade}</td>
+        <td>${v.pagamento}</td>
+        <td>${v.total_linha} Kz</td>
+      </tr>`;
+  });
+}
+
+function pesquisar(valor) {
+  const filtrado = vendas.filter(function (v) {
+    return v.nome_produto.toLowerCase().includes(valor.toLowerCase()) ||
+           (v.codigo_produto || "").toLowerCase().includes(valor.toLowerCase()) ||
+           v.cliente.toLowerCase().includes(valor.toLowerCase());
+  });
+  mostrarVendas(filtrado);
+}
+
+function logout() { authGuard.logout(); }
+
+carregarVendas();
+</script>
+
+<! footer pra tudo>
+<script> 
+document.write(`
+<footer style="
+  position:fixed;
+  bottom:0;
+  left:220px;
+  right:0;
+  background:white;
+  border-top:1px solid #ddd;
+  padding:10px 30px;
+  font-size:14px;
+  display:flex;
+  justify-content:space-between;
+  font-family:Arial;
+">
+  <div>© 2026 MAKANDA — Sistema POS & Faturação</div>
+  <div>Suporte: suporte@makanda.ao | +244 900 000 000</div>
+</footer>
+`);
+</script>
+</body>
+</html>
+<script>

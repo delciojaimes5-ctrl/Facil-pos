@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — MAKANDA POS</title>
+
+<style>
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-family:Arial;
+  background:#f4fbff;
+}
+
+.card{
+  width:360px;
+  background:white;
+  padding:30px;
+  border-radius:10px;
+  box-shadow:0 0 20px rgba(0,0,0,0.1);
+}
+
+input{
+  width:100%;
+  padding:12px;
+  margin:10px 0;
+  border-radius:8px;
+  border:1px solid #ccc;
+  box-sizing:border-box;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:8px;
+  background:#0d6efd;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:disabled{
+  background:#aaa;
+  cursor:not-allowed;
+}
+
+.btn-secundario{
+  width:100%;
+  padding:12px;
+  border:2px solid #0d6efd;
+  border-radius:8px;
+  background:white;
+  color:#0d6efd;
+  font-weight:bold;
+  cursor:pointer;
+  margin-top:8px;
+}
+
+.btn-secundario:hover{ background:#e8f0fe; }
+
+.link-acao{
+  display:block;
+  text-align:center;
+  margin-top:14px;
+  font-size:14px;
+  color:#0d6efd;
+  cursor:pointer;
+  text-decoration:underline;
+}
+
+.erro{
+  color:red;
+  font-size:14px;
+  margin-top:8px;
+}
+
+.sucesso{
+  color:green;
+  font-size:14px;
+  margin-top:8px;
+}
+
+#painelRegisto{ display:none; }
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <!-- ── Painel Login ── -->
+  <div id="painelLogin">
+    <h2>Login MAKANDA</h2>
+
+    <input type="text"     id="user" placeholder="Utilizador"  autocomplete="username">
+    <input type="password" id="pass" placeholder="Senha"       autocomplete="current-password">
+
+    <button id="btnLogin" onclick="login()">Entrar</button>
+    <p class="erro" id="erro"></p>
+    <span class="link-acao" onclick="mostrarRegisto()">Criar nova conta</span>
+  </div>
+
+  <!-- ── Painel Criar Conta ── -->
+  <div id="painelRegisto">
+    <h2>Criar Conta</h2>
+
+    <input type="text"     id="regUser"       placeholder="Utilizador"         autocomplete="off">
+    <input type="password" id="regPass"       placeholder="Senha (mín. 6 car.)" autocomplete="new-password">
+    <input type="password" id="regPassConfirm" placeholder="Confirmar Senha"    autocomplete="new-password">
+
+    <button onclick="criarConta()">Criar Conta</button>
+    <p class="erro"    id="erroReg"></p>
+    <p class="sucesso" id="sucessoReg"></p>
+    <span class="link-acao" onclick="mostrarLogin()">&#8592; Voltar ao login</span>
+  </div>
+
+</div>
+
+<script>
+/* ── navegação entre painéis ── */
+
+function mostrarRegisto() {
+  document.getElementById("painelLogin").style.display   = "none";
+  document.getElementById("painelRegisto").style.display = "block";
+  document.getElementById("erroReg").innerText    = "";
+  document.getElementById("sucessoReg").innerText = "";
+}
+
+function mostrarLogin() {
+  document.getElementById("painelRegisto").style.display = "none";
+  document.getElementById("painelLogin").style.display   = "block";
+  document.getElementById("erro").innerText = "";
+}
+
+/* ── login ── */
+
+function login() {
+  const u      = document.getElementById("user").value.trim();
+  const p      = document.getElementById("pass").value.trim();
+  const erroEl = document.getElementById("erro");
+  const btn    = document.getElementById("btnLogin");
+
+  erroEl.innerText = "";
+
+  if (!u || !p) {
+    erroEl.innerText = "Preencha todos os campos.";
+    return;
+  }
+
+  btn.disabled = true;
+
+  fetch("api/login.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user: u, pass: p })
+  })
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    if (data.ok) {
+      window.location.href = "POS Venda.html";
+    } else {
+      erroEl.innerText = data.erro || "Erro desconhecido.";
+      btn.disabled = false;
+    }
+  })
+  .catch(function () {
+    erroEl.innerText = "Erro de ligação ao servidor.";
+    btn.disabled = false;
+  });
+}
+
+/* ── criar conta ── */
+
+function criarConta() {
+  const u   = document.getElementById("regUser").value.trim();
+  const p   = document.getElementById("regPass").value;
+  const pc  = document.getElementById("regPassConfirm").value;
+  const err = document.getElementById("erroReg");
+  const ok  = document.getElementById("sucessoReg");
+
+  err.innerText = "";
+  ok.innerText  = "";
+
+  if (!u || !p || !pc) { err.innerText = "Preencha todos os campos."; return; }
+  if (u.length < 3)    { err.innerText = "Utilizador com mínimo 3 caracteres."; return; }
+  if (p.length < 6)    { err.innerText = "Senha com mínimo 6 caracteres."; return; }
+  if (p !== pc)        { err.innerText = "As senhas não coincidem."; return; }
+
+  fetch("api/register.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user: u, pass: p, passConfirm: pc })
+  })
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    if (data.ok) {
+      ok.innerText = "Conta criada com sucesso! Pode agora fazer login.";
+      document.getElementById("regUser").value        = "";
+      document.getElementById("regPass").value        = "";
+      document.getElementById("regPassConfirm").value = "";
+      setTimeout(mostrarLogin, 1800);
+    } else {
+      err.innerText = data.erro || "Erro ao criar conta.";
+    }
+  })
+  .catch(function () {
+    err.innerText = "Erro de ligação ao servidor.";
+  });
+}
+
+/* submeter com Enter */
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") {
+    if (document.getElementById("painelLogin").style.display !== "none") login();
+    else criarConta();
+  }
+});
+</script>
+
+</body>
+</html>
